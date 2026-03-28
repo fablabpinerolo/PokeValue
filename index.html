@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PokeValue | Davide P. 2026</title>
+    <link rel="preconnect" href="https://assets.tcgdex.net">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #00e1ff 100%);
+            --glass: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --bg: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #4f46e5;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); line-height: 1.5; overflow-x: hidden; }
+        .container { width: 100%; max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+        .hidden { display: none !important; }
+
+        header { 
+            background: var(--primary-gradient); 
+            padding: 24px 0; 
+            color: white; 
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+            margin-bottom: 20px;
+        }
+        .header-content { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+        .logo { font-size: 54px; font-weight: 900; letter-spacing: -1px; }
+        .sub-logo { font-size: 16px; opacity: 0.9; font-weight: 500; }
+        
+        #pageSizeSelector {
+            position: absolute; top: 0; right: 0;
+            width: 65px; height: 30px; font-size: 13px;
+            border-radius: 8px; border: none; background: white;
+        }
+
+        .lang-switch {
+            display: flex; gap: 10px; margin-top: 10px;
+            background: rgba(0,0,0,0.2); padding: 4px; border-radius: 12px;
+        }
+        .btn-lang {
+            padding: 6px 12px; border-radius: 8px; border: none; background: none;
+            color: white; font-size: 12px; font-weight: bold; cursor: pointer;
+        }
+        .btn-lang.active { background: white; color: var(--accent); }
+
+        nav { display: flex; background: rgba(0,0,0,0.1); border-radius: 12px; padding: 4px; margin-top: 15px; width: 100%; max-width: 300px; }
+        .nav-link { flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 700; color: white; cursor: pointer; transition: 0.2s; }
+        .nav-link.active { background: white; color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        .search-card { 
+            background: white; border-radius: 20px; padding: 16px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-top: -30px; 
+            border: 1px solid var(--glass-border);
+        }
+        .input-group { display: flex; flex-direction: column; gap: 10px; }
+        .row { display: flex; gap: 8px; }
+        select, input { 
+            height: 50px; border-radius: 12px; border: 1px solid #e2e8f0; 
+            padding: 0 16px; font-size: 16px; width: 100%; outline: none;
+        }
+        .btn-main { 
+            height: 54px; background: var(--primary-gradient); color: white; 
+            border: none; border-radius: 12px; font-weight: 800; font-size: 16px; 
+            cursor: pointer; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0; }
+        .stat-card { background: white; padding: 16px; border-radius: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .stat-label { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .stat-value { font-size: 20px; font-weight: 900; color: var(--accent); }
+
+        .card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 0; }
+        .poke-card { background: white; border-radius: 16px; padding: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.2s; border: 1px solid transparent; }
+        .img-wrap { aspect-ratio: 0.71; border-radius: 10px; overflow: hidden; background: #f1f5f9; margin-bottom: 8px; position: relative; }
+        .img-wrap img { width: 100%; height: 100%; object-fit: contain; display: block;}
+        .card-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px); z-index: 1000; display: none; align-items: center; justify-content: center; overflow-y: auto; }
+        .modal.active { display: flex; }
+
+        .modal::-webkit-scrollbar,
+        .modal-content::-webkit-scrollbar {display: none;}
+
+        .modal-content { width: 92%; max-width: 560px; border-radius: 28px; padding: 24px; background: white; position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-modal { position: fixed; top: 15px; right: 15px; color: white; font-size: 24px; font-weight: bold; background: rgba(0,0,0,0.5); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        .qty-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 20px; font-weight: bold; color: #4f46e5; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .qty-num { font-size: 18px; font-weight: 800; margin: 0 12px; min-width: 20px; display: inline-block; text-align: center; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px; font-size: 11px; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid #f1f5f9; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+
+        @media (min-width: 768px) {
+            .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+
+        #backToTop {
+    display: none; /* Hidden by default */
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 99;
+    border: none;
+    outline: none;
+    background: var(--primary-gradient);
+    color: white;
+    cursor: pointer;
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    transition: opacity 0.3s;
+}
+
+#backToTop:hover {
+    transform: translateY(-3px);
+}
+
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container header-content">
+            <select id="pageSizeSelector">
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+                <option value="600" selected>600</option>
+            </select>
+
+            <div class="logo">PokeValue</div>
+            <div class="sub-logo">Davide P. 2026</div>
+
+            <div class="lang-switch">
+                <button id="lang-en" class="btn-lang active" onclick="app.setLang('en')">EN</button>
+                <button id="lang-jp" class="btn-lang" onclick="app.setLang('jp')">JP</button>
+            </div>
+
+            <nav>
+                <div class="nav-link active" id="lnk-search" onclick="app.nav('search')">Search</div>
+                <div class="nav-link" id="lnk-col" onclick="app.nav('collections')">My Binders</div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="view-search">
+            <div class="search-card">
+                <div class="input-group">
+                    <div class="row">
+                        <select id="set-select" style="flex: 1;">
+                            <option value="">All Sets</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <input type="text" id="search-in" placeholder="Card Name (e.g. Charizard)" style="flex: 3;">
+
+                        <input type="text" id="illustrator-in" placeholder="Artist" style="flex: 1;">
+                        
+                        <!--<input type="text" id="num-in" placeholder="No." style="flex: 0.3;">-->
+                        <input type="text" id="num-in" placeholder="No." style="width: 85px; flex-shrink: 0; padding: 0 8px; text-align: center;">
+                    </div>
+                    <button class="btn-main" onclick="app.search()">SEARCH</button>
+                </div>
+            </div>
+            <div id="loader" class="hidden" style="text-align:center; padding:40px; font-weight:bold; color:var(--accent);">Loading TCGDex...</div>
+            <div id="search-grid" class="card-grid"></div>
+        </div>
+
+        <div id="view-collections" class="hidden">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Value (USD)</div>
+                    <div class="stat-value" id="total-val">$0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Value (EUR)</div>
+                    <div class="stat-value" id="total-eur" style="opacity:0.7">€0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Unique Cards</div>
+                    <div class="stat-value" id="total-count">0</div>
+                </div>
+                <button onclick="app.createCol()" class="btn-main" style="height:auto;">+ New Binder</button>
+            </div>
+            <div id="col-list" class="card-grid"></div>
+            <div id="col-detail" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin: 20px 0;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <h2 id="col-name-display">Binder</h2>
+            <button onclick="app.exportCSV()" style="color:var(--accent); border:none; background:none; font-size:11px; font-weight:800; cursor:pointer;">[ EXPORT CSV ]</button>
+
+            <!--<button onclick="document.getElementById('csv-file').click()" style="color:var(--accent); border:none; background:none; font-size:11px; font-weight:800; cursor:pointer;">[ IMPORT CSV ]</button>
+            <input type="file" id="csv-file" accept=".csv" class="hidden" onchange="app.importCSV(event)">-->
+
+            <button onclick="app.deleteCol()" style="color:#ef4444; border:none; background:none; font-size:11px; font-weight:800; cursor:pointer;">[ DELETE ]</button>
+        </div>
+        <button onclick="app.renderCols()" style="background:none; border:none; color:var(--accent); font-weight:800;">&larr; BACK</button>
+    </div>
+
+    <div id="col-grid" class="card-grid" style="margin-bottom: 40px;"></div>
+
+    <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 40px 0;">
+
+    <div style="background:white; border-radius:16px; overflow-x:auto; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+        <table style="width:100%; border-collapse: collapse;">
+            <thead>
+                <tr>
+                    <th>Card</th>
+                    <th>Set</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="col-tbody"></tbody>
+        </table>
+    </div>
+</div>
+        </div>
+    </main>
+
+    <div class="modal" id="modal">
+        <div class="close-modal" onclick="app.closeModal()">✕</div>
+        <div class="modal-content">
+            <img src="" id="mod-img" style="width:70%; display:block; margin:0 auto 20px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+            <div id="mod-set-code" style="color:var(--accent); font-weight:800; font-size:12px;">SET</div>
+            <h1 id="mod-card-name" style="font-size:24px;">Card Name</h1>
+            <div id="mod-artist" style="color:var(--text-muted); font-size:14px; margin-bottom: 20px;">Artist</div>
+            <div style="background:#f8fafc; padding:15px; border-radius:15px; display:flex; gap:20px; margin-bottom: 20px;">
+                <div><div class="stat-label">USD Market</div><div id="mod-price-usd" class="stat-value"></div></div>
+                <div><div class="stat-label">EUR</div><div id="mod-price-eur" class="stat-value" style="color:var(--text-muted)"></div></div>
+            </div>
+            <div id="price-loader" style="font-size:11px; color:var(--accent); margin-bottom:10px;" class="hidden">Fetching live market data...</div>
+            <label style="font-size:11px; font-weight:800; color:var(--text-muted);">ADD TO BINDER</label>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <select id="col-target-select" style="flex:1;"></select>
+                <button id="btn-add-col" onclick="app.addToCol()" class="btn-main" style="padding:0 20px;">ADD</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PokeApp {
+            constructor() {
+                this.state = {
+                    lang: 'en',
+                    cards: [],
+                    collections: JSON.parse(localStorage.getItem('pv_tcgdex_cols')) || [{id:'def', name:'Main', cards:[]}],
+                    rate: 0.92,
+                    selCard: null,
+                    curColId: null
+                };
+                this.apiBase = 'https://api.tcgdex.net/v2';
+                this.init();
+            }
+
+            async init() {
+                await this.updateCurrencyRate();
+                this.fetchSets();
+                document.getElementById('search-in').addEventListener('keypress', e => e.key === 'Enter' && this.search());
+                document.getElementById('num-in').addEventListener('keypress', e => e.key === 'Enter' && this.search());
+
+                document.getElementById('illustrator-in').addEventListener('keypress', e => e.key === 'Enter' && this.search());
+
+                window.onscroll = function() {
+                const btn = document.getElementById("backToTop");
+                if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) {
+                btn.style.display = "block";
+                } else {
+                btn.style.display = "none";
+                }
+                };
+
+
+            }
+
+            setLang(l) {
+                // TCGDex uses 'ja' for Japanese, but we keep your button UI as 'jp'
+                this.state.lang = (l === 'jp') ? 'ja' : l;
+                //this.state.lang = l;
+                document.getElementById('lang-en').classList.toggle('active', l === 'en');
+                document.getElementById('lang-jp').classList.toggle('active', l === 'jp');
+                this.fetchSets();
+            }
+
+            async updateCurrencyRate() {
+                try {
+                    const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=EUR');
+                    const data = await res.json();
+                    if (data.rates.EUR) this.state.rate = data.rates.EUR;
+                } catch (e) { console.error("Rate fail"); }
+            }
+
+            async fetchSets() {
+                const sel = document.getElementById('set-select');
+                sel.innerHTML = '<option value="">Loading...</option>';
+                try {
+                    // Correcting endpoint: Always use 'en' to get English names for sets, 
+                    // or use this.state.lang if you want native names.
+                    const res = await fetch(`${this.apiBase}/${this.state.lang}/sets`);
+                    const data = await res.json();
+                    
+                    // Maintain original feature: Reversed set list
+
+                    //const sets = data.filter(s => s.cardCount.total > 0).reverse();
+                    let sets = data.filter(s => s.cardCount.total > 0).reverse();
+
+                    // TRANSLATION LOGIC: Only runs when Japanese is selected
+                    /*if (this.state.lang === 'ja') {
+                    sets = await Promise.all(sets.map(async (set) => {
+                    try {
+                    // Switched to MyMemory API - more stable for browser-side fetch
+                    const tRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(set.name)}&langpair=ja|en`);
+                    const tData = await tRes.json();
+                    
+                    // Use translated text if available, otherwise keep original
+                    const translatedName = tData.responseData.translatedText || set.name;
+                    return { ...set, name: translatedName };
+                     } catch (err) {
+                    return set;
+                    }
+                    }));
+                    }*/
+
+
+                    sel.innerHTML = '<option value="">All Sets</option>';
+                    sets.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.id;
+                        opt.textContent = s.name;
+                        sel.appendChild(opt);
+                    });
+                } catch (e) { console.error(e); }
+            }
+
+    async search() {
+    const name = document.getElementById('search-in').value.trim();
+    const illustrator = document.getElementById('illustrator-in').value.trim();
+    const setId = document.getElementById('set-select').value;
+    const localId = document.getElementById('num-in').value.trim();
+    const loader = document.getElementById('loader');
+    const grid = document.getElementById('search-grid');
+
+    loader.classList.remove('hidden');
+    grid.innerHTML = '';
+
+    try {
+        let results = [];
+        
+        // LOGIC UPDATE: Use Set-specific endpoint ONLY if we are NOT searching for an illustrator.
+        // (Set endpoints don't return artist data, so we must use Global Search for artist filtering)
+        if (setId && !illustrator) {
+            const res = await fetch(`${this.apiBase}/${this.state.lang}/sets/${setId}`);
+            const data = await res.json();
+            results = Array.isArray(data) ? data : (data.cards || []);
+            
+            if (name) results = results.filter(c => c.name.toLowerCase().includes(name.toLowerCase()));
+            if (localId) results = results.filter(c => c.localId === localId);
+        } 
+        // Global Search (Handles Name, Illustrator, LocalID, AND Set ID combination)
+        else {
+            const params = new URLSearchParams();
+            if (name) params.append('name', name);
+            if (localId) params.append('localId', localId);
+            if (illustrator) params.append('illustrator', illustrator); // Add Illustrator param
+            if (setId) params.append('set', setId); // Filter by set via params
+
+            const res = await fetch(`${this.apiBase}/${this.state.lang}/cards?${params.toString()}`);
+            results = await res.json();
+        }
+
+        // Sort by Local ID descending
+        results.sort((a, b) => b.localId.localeCompare(a.localId, undefined, { numeric: true, sensitivity: 'base' }));
+
+        const limit = parseInt(document.getElementById('pageSizeSelector').value);
+        this.state.cards = results.slice(0, limit);
+        this.renderGrid(this.state.cards);
+    } catch (e) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px;">No cards found.</div>';
+    } finally {
+        loader.classList.add('hidden');
+    }
+}
+
+            renderGrid(cards) {
+                const grid = document.getElementById('search-grid');
+                grid.innerHTML = cards.map(c => `
+                    <div class="poke-card" onclick="app.openCard('${c.id}')">
+                        <div class="img-wrap"><img src="${c.image}/low.webp" loading="lazy"></div>
+                        <div class="card-title">${c.name}</div>
+                        <div style="font-size:10px; color:#64748b;">${c.id.split('-')[0].toUpperCase()} #${c.localId}</div>
+                        <div style="color:var(--accent); font-size:12px; margin-top:4px;">View Details &rarr;</div>
+                    </div>
+                `).join('');
+            }
+
+            async openCard(id) {
+                const modal = document.getElementById('modal');
+                document.getElementById('mod-img').src = '';
+                modal.classList.add('active');
+                document.getElementById('price-loader').classList.remove('hidden');
+
+                const target = document.getElementById('col-target-select');
+                target.innerHTML = this.state.collections.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+                try {
+                    const res = await fetch(`${this.apiBase}/${this.state.lang}/cards/${id}`);
+                    const full = await res.json();
+                    this.state.selCard = full;
+
+                    document.getElementById('mod-img').src = `${full.image}/high.webp`;
+                    document.getElementById('mod-card-name').textContent = full.name;
+                    document.getElementById('mod-set-code').textContent = full.set.name.toUpperCase();
+                    document.getElementById('mod-artist').textContent = `Illus. ${full.illustrator || 'Unknown'}`;
+
+                    let usd = 0;
+                    if (full.pricing?.tcgplayer) {
+                        const p = full.pricing.tcgplayer;
+                        const v = p.normal || p.holofoil || p.reverse || p.unlimited;
+                        usd = v?.marketPrice || v?.midPrice || 0;
+                    }
+                    let eur = full.pricing?.cardmarket?.avg || (usd * this.state.rate);
+                    if (usd === 0 && eur > 0) usd = eur / this.state.rate;
+
+                    this.state.selCard._priceUsd = usd;
+                    document.getElementById('mod-price-usd').textContent = usd > 0 ? `$${usd.toFixed(2)}` : 'N/A';
+                    document.getElementById('mod-price-eur').textContent = eur > 0 ? `€${eur.toFixed(2)}` : 'N/A';
+                } catch (e) { console.error(e); }
+                document.getElementById('price-loader').classList.add('hidden');
+            }
+
+            closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+            nav(view) {
+                document.getElementById('view-search').classList.toggle('hidden', view !== 'search');
+                document.getElementById('view-collections').classList.toggle('hidden', view !== 'collections');
+                document.getElementById('lnk-search').classList.toggle('active', view === 'search');
+                document.getElementById('lnk-col').classList.toggle('active', view === 'collections');
+                if(view === 'collections') this.renderCols();
+                window.scrollTo(0,0);
+            }
+
+            // Collection Logic (Identical to original)
+            createCol() {
+                const name = prompt("Binder Name:");
+                if(name) {
+                    this.state.collections.push({id: Date.now().toString(), name, cards: []});
+                    this.save(); this.renderCols();
+                }
+            }
+
+            addToCol() {
+                const colId = document.getElementById('col-target-select').value;
+                const col = this.state.collections.find(c => c.id === colId);
+                const card = this.state.selCard;
+                const exist = col.cards.find(c => c.id === card.id);
+                if(exist) { exist.qty++; } 
+                else {
+                    col.cards.push({ id: card.id, name: card.name, set: card.set, qty: 1, _priceUsd: card._priceUsd, localId: card.localId });
+                }
+                this.save(); this.closeModal();
+            }
+
+            renderCols() {
+                document.getElementById('col-list').classList.remove('hidden');
+                document.getElementById('col-detail').classList.add('hidden');
+                let tv = 0; let tc = 0;
+                document.getElementById('col-list').innerHTML = this.state.collections.map(c => {
+                    const sv = c.cards.reduce((a, curr) => a + (curr._priceUsd * curr.qty), 0);
+                    tv += sv; tc += c.cards.length;
+                    return `<div class="stat-card" onclick="app.openCol('${c.id}')" style="cursor:pointer; text-align:center;">
+                        <div style="font-size:30px; margin-bottom:8px;">📖</div>
+                        <div class="card-title">${c.name}</div>
+                        <div class="card-price">$${sv.toFixed(2)}</div>
+                    </div>`;
+                }).join('');
+                document.getElementById('total-val').textContent = `$${tv.toFixed(2)}`;
+                document.getElementById('total-eur').textContent = `€${(tv * this.state.rate).toFixed(2)}`;
+                document.getElementById('total-count').textContent = tc;
+            }
+
+            openCol(id) {
+            this.state.curColId = id;
+            const col = this.state.collections.find(c => c.id === id);
+            document.getElementById('col-list').classList.add('hidden');
+            document.getElementById('col-detail').classList.remove('hidden');
+            document.getElementById('col-name-display').textContent = col.name;
+    
+            // Updates both views at once
+            this.renderColViews();
+            }
+
+            renderColViews() {
+            const col = this.state.collections.find(c => c.id === this.state.curColId);
+            const grid = document.getElementById('col-grid');
+            const tbody = document.getElementById('col-tbody');
+    
+            if (!col.cards.length) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:20px;">Empty binder.</div>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No cards found.</td></tr>';
+                return;
+            }
+
+            // UPDATE GRID
+            grid.innerHTML = col.cards.map(c => {
+            const series = c.set.id.substring(0, 2).toLowerCase();
+            return `
+            <div class="poke-card">
+                <div class="img-wrap" onclick="app.openCard('${c.id}')">
+                    <img src="https://assets.tcgdex.net/en/${series}/${c.set.id}/${c.localId}/low.webp" 
+                         onerror="this.onerror=null; this.src='https://assets.tcgdex.net/ja/${series}/${c.set.id}/${c.localId}/low.webp';">
+                    <div style="position:absolute; bottom:5px; right:5px; background:var(--accent); color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">x${c.qty}</div>
+                </div>
+                <div class="card-title">${c.name}</div>
+            </div>`;
+            }).join('');
+
+            // UPDATE ORIGINAL TABLE
+            tbody.innerHTML = col.cards.map(c => `
+            <tr>
+            <td onclick="app.openCard('${c.id}')" style="cursor:pointer;"><b>${c.name}</b></td>
+            <td>${c.set.name}</td>
+            <td style="color:#10b981; font-weight:800;">$${(c._priceUsd || 0).toFixed(2)}</td>
+            <td style="white-space:nowrap;">
+                <button class="qty-btn" onclick="app.adjQty('${c.id}',-1)">-</button>
+                <span class="qty-num">${c.qty}</span>
+                <button class="qty-btn" onclick="app.adjQty('${c.id}',1)">+</button>
+            </td>
+            <td><button onclick="app.remCard('${c.id}')" style="color:red; border:none; background:none; cursor:pointer;">✕</button></td>
+            </tr>
+            `).join('');
+            }
+
+            adjQty(id, a) {
+            const col = this.state.collections.find(c => c.id === this.state.curColId);
+            const card = col.cards.find(c => c.id === id);
+            card.qty += a;
+            if(card.qty < 1) col.cards = col.cards.filter(c => c.id !== id);
+            this.save(); 
+            this.renderColViews(); // Refresh both grid and table
+            this.renderCols();     // Refresh total values
+            }
+
+            remCard(id) {
+            const col = this.state.collections.find(c => c.id === this.state.curColId);
+            col.cards = col.cards.filter(c => c.id !== id);
+            this.save(); 
+            this.renderColViews();
+            }
+
+            deleteCol() {
+                if(!confirm("Delete binder?")) return;
+                this.state.collections = this.state.collections.filter(c => c.id !== this.state.curColId);
+                if(!this.state.collections.length) this.state.collections = [{id:'def', name:'Main', cards:[]}];
+                this.save(); this.renderCols();
+            }
+
+
+            /*async importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+            const text = e.target.result;
+            const lines = text.split('\n');
+            const col = this.state.collections.find(c => c.id === this.state.curColId);
+
+            // Start from index 1 to skip the header row (Name, Set, ID...)
+            for (let i = 1; i < lines.length; i++) {
+            const row = lines[i].split(',');
+            if (row.length < 5) continue;
+
+            const [name, setName, localId, price, qty] = row;
+            
+            // Reconstruct the unique TCGDex ID (usually SET-ID)
+            // Note: This logic assumes your IDs in CSV match TCGDex format
+            const cardId = `${setName.toLowerCase()}-${localId}`; 
+
+            const exist = col.cards.find(c => c.localId === localId && c.set.name === setName);
+            if (exist) {
+                exist.qty += parseInt(qty);
+            } else {
+                col.cards.push({
+                    id: cardId, // Fallback ID
+                    name: name,
+                    set: { name: setName, id: setName.toLowerCase() },
+                    localId: localId,
+                    _priceUsd: parseFloat(price) || 0,
+                    qty: parseInt(qty) || 1
+                });
+            }
+        }
+        this.save();
+        this.renderColViews();
+        alert("Import complete!");
+        event.target.value = ''; // Reset input
+    };
+    reader.readAsText(file);
+}
+*/
+
+            exportCSV() {
+                const col = this.state.collections.find(c => c.id === this.state.curColId);
+                const rows = col.cards.map(c => [c.name, c.set.name, c.localId, c._priceUsd, c.qty]);
+                const csv = ["Name,Set,ID,Price,Qty", ...rows.map(r => r.join(","))].join("\n");
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = `${col.name}.csv`; a.click();
+            }
+
+            save() { localStorage.setItem('pv_tcgdex_cols', JSON.stringify(this.state.collections)); }
+        }
+
+        const app = new PokeApp();
+    </script>
+
+<button id="backToTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Go to top">
+    ↑
+</button>
+
+</body>
+</html>
